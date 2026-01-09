@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pothole Detection Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #f0f4ff, #e3f2fd);
+        min-height: 100vh;
+        text-align: center;
+        padding-bottom: 50px;
+    }
+    h1 {
+        background: linear-gradient(90deg, #4b79a1, #283e5b);
+        color: #fff;
+        padding: 25px 0;
+        font-size: 2.5em;
+        letter-spacing: 1px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        margin-bottom: 30px;
+    }
+    .container {
+        max-width: 900px;
+        background: #fff;
+        margin: 20px auto;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+    h2 {
+        color: #283e5b;
+        margin-bottom: 20px;
+        font-size: 1.8em;
+    }
+    input[type=file] {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-bottom: 15px;
+        cursor: pointer;
+    }
+    button {
+        background: #4b79a1;
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 28px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    button:hover {
+        background: #283e5b;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .error {
+        color: #d9534f;
+        font-weight: 600;
+        margin: 10px 0;
+    }
+    img, video {
+        width: 100%;
+        max-width: 700px;
+        border-radius: 15px;
+        margin-top: 15px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+    .detection-count {
+        font-size: 1.3em;
+        color: #d9534f;
+        font-weight: 700;
+        margin-top: 10px;
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        background: #ffe6e6;
+        box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+    }
+    hr {
+        border: none;
+        height: 2px;
+        background: linear-gradient(to right, #4b79a1, #283e5b);
+        margin: 40px 0;
+    }
+    /* Responsive */
+    @media(max-width: 768px){
+        .container { padding: 20px; margin: 15px; }
+        h1 { font-size: 2em; padding: 20px 0; }
+        h2 { font-size: 1.5em; }
+    }
+</style>
+</head>
+<body>
+
+<h1>Pothole Detection Hub</h1>
+
+<div class="container">
+    <h2>Upload Image</h2>
+    <form id="imageForm" action="/upload_image" method="POST" enctype="multipart/form-data">
+        <input type="file" name="image_file" id="image_file" required>
+        <br>
+        <button type="submit">Detect Potholes</button>
+    </form>
+    <p id="image_error" class="error"></p>
+
+    {% if image_detection %}
+    <div class="image-container">
+        <h3>Detection Result</h3>
+        <img src="{{ image_file }}" alt="Detected Image">
+        <p>Potholes Detected: <span class="detection-count">{{ detection_count }}</span></p>
+    </div>
+    {% endif %}
+</div>
+
+<hr>
+
+<div class="container">
+    <h2>Upload Video</h2>
+    <form id="videoForm" action="/upload_video" method="POST" enctype="multipart/form-data">
+        <input type="file" name="video_file" id="video_file" required>
+        <br>
+        <button type="submit">Detect Potholes in Video</button>
+    </form>
+    <p id="video_error" class="error"></p>
+
+    {% if video_detection %}
+    <div class="video-container">
+        <h3>Video Detection Stream</h3>
+        <img id="video_stream" src="{{ url_for('video_feed') }}?filename={{ video_file }}" alt="Video Stream">
+        <br>
+        <button id="toggle_stream">Pause</button>
+        <p>Potholes Detected: <span id="video_count" class="detection-count">0</span></p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // ----------------- File Type Validation -----------------
+    document.getElementById('imageForm').addEventListener('submit', function(e) {
+        const file = document.getElementById('image_file').files[0];
+        if(file && !file.type.startsWith('image/')) {
+            e.preventDefault();
+            document.getElementById('image_error').textContent = "⚠ Please upload a valid image file!";
+        }
+    });
+
+    document.getElementById('videoForm').addEventListener('submit', function(e) {
+        const file = document.getElementById('video_file').files[0];
+        if(file && !file.type.startsWith('video/')) {
+            e.preventDefault();
+            document.getElementById('video_error').textContent = "⚠ Please upload a valid video file!";
+        }
+    });
+
+    // ----------------- Video Pause/Resume -----------------
+    let streamPaused = false;
+    const videoStream = document.getElementById('video_stream');
+    const toggleBtn = document.getElementById('toggle_stream');
+
+    if(toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            if (!streamPaused) {
+                const canvas = document.createElement('canvas');
+                canvas.width = videoStream.width;
+                canvas.height = videoStream.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(videoStream, 0, 0, canvas.width, canvas.height);
+                videoStream.src = canvas.toDataURL('image/jpeg');
+                toggleBtn.textContent = 'Resume';
+            } else {
+                videoStream.src = "{{ url_for('video_feed') }}?filename={{ video_file }}";
+                toggleBtn.textContent = 'Pause';
+            }
+            streamPaused = !streamPaused;
+        });
+
+        setInterval(function() {
+            if(!streamPaused){
+                fetch('/detection_count')
+                    .then(response => response.json())
+                    .then(data => {
+                        const videoCount = document.getElementById('video_count');
+                        if(videoCount) videoCount.textContent = data.detections;
+                    });
+            }
+        }, 1500);
+    }
+</script>
+
+</body>
+</html>

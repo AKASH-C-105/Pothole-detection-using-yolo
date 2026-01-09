@@ -1,0 +1,20 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Large binaries
+*.pyd
+*.dll
+*.lib
+
+# Logs
+*.log
+
+# Dataset / model folders (if too big)
+data/
+models/
