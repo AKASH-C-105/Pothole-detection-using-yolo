@@ -16,7 +16,8 @@ Augmentation: Recommended (used during training): random flips, scale, HSV jitte
 
 
 # After traing a yolo model to predict the potholes
-<img width="1920" height="1920" alt="image" src="https://github.com/user-attachments/assets/1ff5af77-b722-465b-a3e0-45106b495528" />
+<img width="658" height="658" alt="image" src="https://github.com/user-attachments/assets/2600e2ac-3041-4514-bb93-8c8631137734" />
+
 
 # Testing to predicting the potholes
 
